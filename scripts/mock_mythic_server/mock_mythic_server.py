@@ -86,16 +86,31 @@ def _unpad_pkcs7(data: bytes) -> bytes:
     return data[:-n]
 
 
+def _hmac_sha256(key: bytes, data: bytes) -> bytes:
+    import hmac
+    import hashlib
+    return hmac.new(key, data, hashlib.sha256).digest()
+
+
 def aes_encrypt(plaintext: bytes, key: bytes) -> bytes:
     from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
     iv = os.urandom(16)
     enc = Cipher(algorithms.AES(key), modes.CBC(iv)).encryptor()
-    return iv + enc.update(_pad_pkcs7(plaintext)) + enc.finalize()
+    ct = enc.update(_pad_pkcs7(plaintext)) + enc.finalize()
+    mac = _hmac_sha256(key, iv + ct)
+    return iv + ct + mac
 
 
 def aes_decrypt(blob: bytes, key: bytes) -> bytes:
     from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
-    iv, ct = blob[:16], blob[16:]
+    if len(blob) < 16 + 16 + 32:
+        raise ValueError("Ciphertext too short")
+    iv = blob[:16]
+    ct = blob[16:-32]
+    mac_received = blob[-32:]
+    mac_computed = _hmac_sha256(key, iv + ct)
+    if mac_received != mac_computed:
+        raise ValueError("HMAC verification failed")
     dec = Cipher(algorithms.AES(key), modes.CBC(iv)).decryptor()
     return _unpad_pkcs7(dec.update(ct) + dec.finalize())
 
