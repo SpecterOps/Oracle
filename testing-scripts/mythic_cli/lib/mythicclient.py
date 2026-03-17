@@ -82,6 +82,17 @@ class MythicClient:
         
         return file_data
     
+    async def download_payload(self, payload_id: str) -> bytes:
+        if not self.mythic_instance:
+            raise Exception("Not connected to Mythic server.")
+        
+        payload_data = await mythic.download_payload(
+            mythic=self.mythic_instance,
+            payload_uuid=payload_id
+        )
+        
+        return payload_data
+    
     async def create_task(self, command: str, parameters: Dict[str, Any], callback_display_id: int) -> str:
         if not self.mythic_instance:
             raise Exception("Not connected to Mythic server.")
@@ -133,6 +144,28 @@ class MythicClient:
         
         return active_callbacks
     
+    async def get_payload_build_status(self, payload_id: str) -> Any:
+        if not self.mythic_instance:
+            raise Exception("Not connected to Mythic server.")
+        
+        build_status = await mythic.execute_custom_query(
+            mythic=self.mythic_instance,
+            query="""
+            query GetPayloadBuildStatus($payload_id: String!) {
+                payload(where: {uuid: {_eq: $payload_id}}) {
+                    uuid
+                    build_phase
+                    build_message
+                    build_stdout
+                    build_stderr
+                }
+            }
+            """,
+            variables={"payload_id": payload_id}
+        )
+        
+        return build_status
+    
     async def get_all_callbacks(self) -> Any:
         if not self.mythic_instance:
             raise Exception("Not connected to Mythic server.")
@@ -142,6 +175,20 @@ class MythicClient:
         )
         
         return all_callbacks
+    
+    async def get_callback_by_payload_id(self, payload_id: str) -> Any:
+        if not self.mythic_instance:
+            raise Exception("Not connected to Mythic server.")
+        
+        all_callbacks = await mythic.get_all_callbacks(
+            mythic=self.mythic_instance
+        )
+        
+        for callback in all_callbacks:
+            if callback['payload']['uuid'] == payload_id:
+                return callback
+            
+        return None
     
     async def get_task_output(self, task_display_id: int) -> Any:
         if not self.mythic_instance:

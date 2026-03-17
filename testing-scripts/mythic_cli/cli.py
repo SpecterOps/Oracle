@@ -48,6 +48,19 @@ class CreatePayloadParameters:
     description: Optional[str] = "Created via MythicClient"
     
 @dataclass
+class DownloadPayloadParameters:
+    payload_id: str
+    local_path: str
+    
+@dataclass
+class GetPayloadBuildStatusParameters:
+    payload_id: str
+    
+@dataclass
+class GetCallbackByPayloadIdParameters:
+    payload_id: str
+    
+@dataclass
 class CommandResult:
     success: bool
     data: Optional[Any] = None
@@ -69,11 +82,15 @@ async def main():
                                                                          "get_task_output", 
                                                                          "upload_file", 
                                                                          "download_file", 
+                                                                         "get_payload_by_id",
                                                                          "get_registered_agents", 
                                                                          "get_commands_for_agent",
                                                                          "get_c2_profiles",
                                                                          "get_agent_build_parameters",
-                                                                         "create_payload"], required=True)
+                                                                         "create_payload",
+                                                                         "download_payload",
+                                                                         "get_payload_build_status",
+                                                                         "get_callback_by_payload_id"], required=True)
     parser.add_argument("--parameters", required=False, help="Command parameters in JSON format")
     args = parser.parse_args()
     
@@ -95,11 +112,26 @@ async def main():
         - get_task_output: Get output for a specific task. Parameters: {"task_id": "task_id_string"}
         - upload_file: Upload a file to the Mythic server. This file can then be referenced in commands. Parameters: {"filename": "remote_filename", "local_path": "/path/to/local/file"}
         - download_file: Download a file from the Mythic server which has been downloaded by an agent. Parameters: {"file_id": "file_id_string", "local_path": "/path/to/save/file"}
+        - download_payload: Download a payload from the Mythic server. Parameters: {"payload_id": "payload_id_string", "local_path": "/path/to/save/payload"}
         - get_c2_profiles: Get all C2 profiles registered on the Mythic server.
         - get_agent_build_parameters: Get build parameters for a specific agent type. Parameters: {"agent_name": "agent_type_name"}
-        - create_payload: Create a new payload on the Mythic server. Parameters: {"agent_name": "agent_type_name", "c2_profiles": [{"c2_profile": "profile name (like http)", "c2_profile_parameters": {"parameter_name1": "parameter_value1", "parameter_name2": "parameter_value2"}}], "build_parameters": [{"name": "parameter_name", "value": "parameter_value"}], "filename": "payload_filename", "operating_system": "windows/linux/macOS", "description": "optional description"}
+        - create_payload: Create a new payload on the Mythic server. Returns instantly but build continues in background. Parameters: {"agent_name": "agent_type_name", "c2_profiles": [{"c2_profile": "profile name (like http)", "c2_profile_parameters": {"parameter_name1": "parameter_value1", "parameter_name2": "parameter_value2"}}], "build_parameters": [{"name": "parameter_name", "value": "parameter_value"}], "filename": "payload_filename", "operating_system": "windows/linux/macOS", "description": "optional description"}
+        - get_payload_build_status: Get the build status of a payload. Parameters: {"payload_id": "uuid_from_create_payload_response"}
+        - get_callback_by_payload_id: Get callback information for a payload. Parameters: {"payload_id": "uuid_from_create_payload_response"}
         """
         print(help_text)
+        
+    elif args.command == "download_payload":
+        if not args.parameters:
+            return print("Missing Parameters: {}".format(DownloadPayloadParameters.__annotations__))
+        
+        params = utils.dataclass_from_json(DownloadPayloadParameters, args.parameters)
+        file_data = await cli.download_payload(params.payload_id)
+        with open(params.local_path, "wb") as f:
+            f.write(file_data)
+            
+        result = CommandResult(success=True, data={"local_path": params.local_path})
+        print(result.to_json())
     
     elif args.command == "check_access":
         result = CommandResult(success=cli.mythic_instance is not None)
@@ -108,6 +140,24 @@ async def main():
     elif args.command == "get_c2_profiles":
         c2_profiles = await cli.get_c2_profiles()
         result = CommandResult(success=True, data=c2_profiles)
+        print(result.to_json())
+        
+    elif args.command == "get_callback_by_payload_id":
+        if not args.parameters:
+            return print("Missing Parameters: {}".format(GetCallbackByPayloadIdParameters.__annotations__))
+        
+        params = utils.dataclass_from_json(GetCallbackByPayloadIdParameters, args.parameters)
+        payload_info = await cli.get_callback_by_payload_id(params.payload_id)
+        result = CommandResult(success=True, data=payload_info)
+        print(result.to_json())
+        
+    elif args.command == "get_payload_build_status":
+        if not args.parameters:
+            return print("Missing Parameters: {}".format(GetPayloadBuildStatusParameters.__annotations__))
+        
+        params = utils.dataclass_from_json(GetPayloadBuildStatusParameters, args.parameters)
+        build_status = await cli.get_payload_build_status(params.payload_id)
+        result = CommandResult(success=True, data=build_status)
         print(result.to_json())
         
     elif args.command == "get_agent_build_parameters":
