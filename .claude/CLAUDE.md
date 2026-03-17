@@ -4,6 +4,11 @@
 
 This project provides a framework for LLM agents to build Mythic agents. This framework enforces guidelines to help ensure speedy development and high quality. The framework includes:
 
+## PRE-REQUISITES: What you need to have set up before starting development
+
+1. You should have access to the Mythic-Agent-Development skill, which provides reference implementations and documentation for developing Mythic agents. This is your primary resource for understanding how to implement your agent's Mythic profile and API interactions.
+2. You should have a local development environment set up that can build the agent for the local OS/arch. This includes any necessary compilers, build tools, and dependencies required to compile the agent.
+
 ## MANDATORY GUIDELINES: Rules that you must follow when developing your agent
 
 1. **Seperate agent business logic from OS specific calls**: Your agent's core logic should be decoupled from the specifics of how it interacts with the operating system. This allows for testing of components without needing access to complete a full OS environment, and makes it easier to adapt your agent to different platforms in the future.
@@ -29,6 +34,11 @@ This project provides a framework for LLM agents to build Mythic agents. This fr
     - A INSTALL.md file that provides step-by-step instructions for how to build, deploy, and use the agent with Mythic. This should be written in a way that is clear and understandable for human operators, and should include any necessary prerequisites or dependencies.
     - A clean codebase with clear documentation and comments. The code should be organized in a way that is easy to navigate and understand, and should follow best practices for coding style and organization. Anything that is not directly related to the agent's functionality (e.g. build scripts, test scripts, etc.) should be clearly separated from the main codebase. Anything not required should be removed to keep the codebase clean and maintainable.
 
+## Deployment Guidelines: Best practices for deploying your agent during Tier 2 and Tier 3 testing
+
+1. Deployment of the agent to the Mythic server MUST follow recommended best practice as outlined in the mythic-implant-development skill. Access to a Mythic Server is provided with credentials found in the testing-scripts/testing-config.json file.
+2. SSH access to the Mythic server is only to be used for deployment of the agent during Tier 2 and Tier 3 testing. All interactions with the Mythic server for testing purposes MUST be done through the Mythic API, using the CLI tool provided in testing-scripts/mythic_cli/cli.py. This ensures that all interactions are consistent and can be easily automated as part of the testing pipeline.
+
 ## Tiered Testing Pipeline
 
 This project enforces a tiered testing pipeline. This is designed to speed up development, by allowing quick testing of individual components, before moving on to more complex integration testing. The tiers are:
@@ -37,19 +47,21 @@ This project enforces a tiered testing pipeline. This is designed to speed up de
 
 **What you MUST do when running Tier 1 validation**
 - Ensure your local build environment is set up and can compile the agent for the local OS/arch.
-- Ensure you have the mock C2 harness available for protocol-level testing.
+- Ensure you have the Mythic mock C2 server available for protocol-level testing.
 - Build the agent locally for the local OS/arch so that you can run unit tests and protocol tests.
 - Run all unit tests (agent logic, crypto, serialization, config parsing)
-- Run protocol-level tests against the mock C2 harness
+- Run protocol-level tests against the Mythic mock C2 server
 - Lints and checks for target-OS-specific build issues
+- Verify that the agent can perform a check-in and key exchange with the mock C2 server, and that it can handle basic tasking.
+- The tests should use the logic and components of the agent. It is acceptable to write small harnesses to facilitate invoking specific functionality under test, but you MUST NEVER write tests that are not invoking the agent's actual code. For example, you should not write a test that simulates the key exchange process without invoking the agent's key exchange code.
 
 **Pass criteria:** All tests pass, all target binaries compile successfully.
 
 **On failure:** Fix the code. Do not attempt Tier 2. Re-run Tier 1 until clean.
 
-### Tier 2 — Container Integration (must complete in <2 minutes)
+### Tier 2 — Local Validation Against Mythic (must complete in <2 minutes)
 
-**What it does:**
+**What you MUST do when running Tier 2 validation**
 - Starts the mock C2 server in a container
 - Deploys the compiled agent to a Linux target container
 - Verifies: checkin succeeds, key exchange completes, basic tasking round-trip works
