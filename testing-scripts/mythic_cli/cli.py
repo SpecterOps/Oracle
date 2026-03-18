@@ -61,6 +61,20 @@ class GetCallbackByPayloadIdParameters:
     payload_id: str
     
 @dataclass
+class CreatePayloadAndWaitParameters:
+    agent_name: str
+    c2_profiles: List[Dict[str, Any]]
+    build_parameters: List[Dict[str, Any]]
+    filename: str
+    operating_system: str
+    description: Optional[str] = "Created via MythicClient"
+    timeout: int = 120
+    
+@dataclass
+class GetPayloadByIdParameters:
+    payload_id: str
+    
+@dataclass
 class CommandResult:
     success: bool
     data: Optional[Any] = None
@@ -90,7 +104,8 @@ async def main():
                                                                          "create_payload",
                                                                          "download_payload",
                                                                          "get_payload_build_status",
-                                                                         "get_callback_by_payload_id"], required=True)
+                                                                         "get_callback_by_payload_id",
+                                                                         "create_payload_and_wait"], required=True)
     parser.add_argument("--parameters", required=False, help="Command parameters in JSON format")
     args = parser.parse_args()
     
@@ -116,10 +131,21 @@ async def main():
         - get_c2_profiles: Get all C2 profiles registered on the Mythic server.
         - get_agent_build_parameters: Get build parameters for a specific agent type. Parameters: {"agent_name": "agent_type_name"}
         - create_payload: Create a new payload on the Mythic server. Returns instantly but build continues in background. Parameters: {"agent_name": "agent_type_name", "c2_profiles": [{"c2_profile": "profile name (like http)", "c2_profile_parameters": {"parameter_name1": "parameter_value1", "parameter_name2": "parameter_value2"}}], "build_parameters": [{"name": "parameter_name", "value": "parameter_value"}], "filename": "payload_filename", "operating_system": "windows/linux/macOS", "description": "optional description"}
+        - create_payload_and_wait: Create a new payload on the Mythic server and wait for the build to complete. Parameters are the same as create_payload with an additional "timeout" parameter for how long to wait for the build to complete (default 120 seconds).
         - get_payload_build_status: Get the build status of a payload. Parameters: {"payload_id": "uuid_from_create_payload_response"}
         - get_callback_by_payload_id: Get callback information for a payload. Parameters: {"payload_id": "uuid_from_create_payload_response"}
+        - get_payload_by_id: Get detailed information about a payload by its UUID. Parameters: {"payload_id": "uuid_from_create_payload_response"}
         """
         print(help_text)
+        
+    elif args.command == "get_payload_by_id":
+        if not args.parameters:
+            return print("Missing Parameters: {}".format(GetPayloadByIdParameters.__annotations__))
+        
+        params = utils.dataclass_from_json(GetPayloadByIdParameters, args.parameters)
+        payload_info = await cli.get_payload_by_id(params.payload_id)
+        result = CommandResult(success=True, data=payload_info)
+        print(result.to_json())
         
     elif args.command == "download_payload":
         if not args.parameters:
@@ -131,6 +157,21 @@ async def main():
             f.write(file_data)
             
         result = CommandResult(success=True, data={"local_path": params.local_path})
+        print(result.to_json())
+        
+    elif args.command == "create_payload_and_wait":
+        if not args.parameters:
+            return print("Missing Parameters: {}".format(CreatePayloadAndWaitParameters.__annotations__))
+        
+        params = utils.dataclass_from_json(CreatePayloadAndWaitParameters, args.parameters)
+        payload_info = await cli.create_payload_and_wait(params.agent_name, 
+                                                          params.c2_profiles, 
+                                                          params.build_parameters, 
+                                                          params.filename, 
+                                                          params.operating_system, 
+                                                          params.description,
+                                                          params.timeout)
+        result = CommandResult(success=True, data=payload_info)
         print(result.to_json())
     
     elif args.command == "check_access":

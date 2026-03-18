@@ -1,3 +1,5 @@
+import asyncio
+
 from mythic import mythic, mythic_classes
 from typing import Optional, List, Dict, Any
 
@@ -104,7 +106,7 @@ class MythicClient:
             callback_display_id=callback_display_id,
         )
         
-        return task_id['id']
+        return task_id['display_id']
     
     async def create_task_and_get_output(self, command: str, parameters: Dict[str, Any], callback_display_id: int) -> bytes:
         if not self.mythic_instance:
@@ -115,7 +117,7 @@ class MythicClient:
             command_name=command, 
             parameters=parameters, 
             callback_display_id=callback_display_id,
-            timeout=30
+            timeout=60
         )
         
         return task_result
@@ -144,6 +146,55 @@ class MythicClient:
         
         return active_callbacks
     
+    async def get_payload_by_id(self, payload_id: str) -> Any:
+        if not self.mythic_instance:
+            raise Exception("Not connected to Mythic server.")
+
+        payload_info = await mythic.execute_custom_query(
+            mythic=self.mythic_instance,
+            query="""
+            query GetPayloadById($payload_id: String!) {
+                payload(where: {uuid: {_eq: $payload_id}}) {
+                    uuid
+                    build_phase
+                    build_message
+                    build_stdout
+                    build_stderr
+                    os
+                    description
+                    creation_time
+                    payloadtype {
+                        name
+                        agent_type
+                        supported_os
+                    }
+                    filemetum {
+                        filename_text
+                        agent_file_id
+                    }
+                    c2profileparametersinstances {
+                        c2profile {
+                            name
+                        }
+                        c2profileparameter {
+                            name
+                        }
+                        value
+                    }
+                    buildparameterinstances {
+                        buildparameter {
+                            name
+                        }
+                        value
+                    }
+                }
+            }
+            """,
+            variables={"payload_id": payload_id}
+        )
+
+        return payload_info
+
     async def get_payload_build_status(self, payload_id: str) -> Any:
         if not self.mythic_instance:
             raise Exception("Not connected to Mythic server.")
@@ -262,7 +313,7 @@ class MythicClient:
         
         return build_parameters
 
-    async def create_payload(self, payload_type_name: str, c2_profiles: List[Dict[str, Any]], build_parameters: List[Dict[str, Any]], filename: str, operating_system: str, description: str = "Created via MythicClient", return_on_complete: bool = True, timeout: int = 60) -> str:
+    async def create_payload(self, payload_type_name: str, c2_profiles: List[Dict[str, Any]], build_parameters: List[Dict[str, Any]], filename: str, operating_system: str, description: str = "Created via MythicClient") -> str:
         if not self.mythic_instance:
             raise Exception("Not connected to Mythic server.")
         
@@ -274,11 +325,28 @@ class MythicClient:
             operating_system=operating_system,
             build_parameters=build_parameters,
             description=description,
-            return_on_complete=return_on_complete,
-            timeout=timeout
+            return_on_complete=False
         )
         
         if payload.get('status') != 'success':
             raise Exception(f"Failed to create payload: {payload.get('error', 'Unknown error')}")
         
         return payload.get('uuid', '')
+    
+    async def create_payload_and_wait(self, payload_type_name: str, c2_profiles: List[Dict[str, Any]], build_parameters: List[Dict[str, Any]], filename: str, operating_system: str, description: str = "Created via MythicClient", timeout: int = 120) -> Dict[str, Any]:
+        payload_id = await self.create_payload(
+            payload_type_name=payload_type_name,
+            c2_profiles=c2_profiles,
+            build_parameters=build_parameters,
+            filename=filename,
+            operating_system=operating_system,
+            description=description
+        )
+        
+        # Wait for the payload build to complete
+        build_status = await self.get_payload_build_status(payload_id)
+        while build_status != 'success' and build_status != 'error':
+            await asyncio.sleep(1)
+            build_status = await self.get_payload_build_status(payload_id)
+        
+        return build_status

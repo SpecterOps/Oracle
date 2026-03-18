@@ -218,6 +218,83 @@ python cli.py ... --command create_payload --parameters '{"agent_name": "apollo"
 
 Returns `{"payload_id": "<uuid>"}` in the `data` field.
 
+---
+
+#### `create_payload_and_wait`
+
+Create a new payload on the Mythic server and wait for the build to complete. Parameters are the same as `create_payload` with an additional `timeout` parameter.
+
+| Parameter          | Type   | Required | Default                    | Description                                                                 |
+|--------------------|--------|----------|----------------------------|-----------------------------------------------------------------------------|
+| `agent_name`       | string | Yes      |                            | Agent type to build                                                         |
+| `c2_profiles`      | list   | Yes      |                            | C2 profile configs (same format as `create_payload`)                        |
+| `build_parameters` | list   | Yes      |                            | Build parameter dicts, each with `name` and `value`                         |
+| `filename`         | string | Yes      |                            | Output filename for the payload                                             |
+| `operating_system` | string | Yes      |                            | Target OS: `windows`, `linux`, or `macOS`                                   |
+| `description`      | string | No       | `"Created via MythicClient"` | Description for the payload                                                 |
+| `timeout`          | int    | No       | `120`                      | How long to wait for the build to complete (seconds)                        |
+
+```bash
+python cli.py ... --command create_payload_and_wait --parameters '{"agent_name": "apollo", "c2_profiles": [{"c2_profile": "http", "c2_profile_parameters": {"callback_host": "https://10.0.0.1"}}], "build_parameters": [{"name": "output_type", "value": "WinExe"}], "filename": "payload.exe", "operating_system": "windows", "timeout": 120}'
+```
+
+---
+
+#### `download_payload`
+
+Download a built payload from the Mythic server.
+
+| Parameter    | Type   | Required | Description                              |
+|--------------|--------|----------|------------------------------------------|
+| `payload_id` | string | Yes      | UUID of the payload on the Mythic server |
+| `local_path` | string | Yes      | Local path to save the downloaded payload|
+
+```bash
+python cli.py ... --command download_payload --parameters '{"payload_id": "abc-123", "local_path": "/tmp/payload.exe"}'
+```
+
+---
+
+#### `get_payload_by_id`
+
+Get detailed information about a payload by its UUID, including build status, C2 profile configuration, build parameters, and file metadata.
+
+| Parameter    | Type   | Required | Description                              |
+|--------------|--------|----------|------------------------------------------|
+| `payload_id` | string | Yes      | UUID of the payload to look up           |
+
+```bash
+python cli.py ... --command get_payload_by_id --parameters '{"payload_id": "abc-123"}'
+```
+
+---
+
+#### `get_payload_build_status`
+
+Get the build status of a payload.
+
+| Parameter    | Type   | Required | Description                              |
+|--------------|--------|----------|------------------------------------------|
+| `payload_id` | string | Yes      | UUID of the payload to check             |
+
+```bash
+python cli.py ... --command get_payload_build_status --parameters '{"payload_id": "abc-123"}'
+```
+
+---
+
+#### `get_callback_by_payload_id`
+
+Get callback information for a specific payload.
+
+| Parameter    | Type   | Required | Description                              |
+|--------------|--------|----------|------------------------------------------|
+| `payload_id` | string | Yes      | UUID of the payload to find a callback for|
+
+```bash
+python cli.py ... --command get_callback_by_payload_id --parameters '{"payload_id": "abc-123"}'
+```
+
 ## MCP Server Usage
 
 The MCP server exposes the same operations as tools via the FastMCP protocol. Connection details are provided through environment variables.
@@ -252,6 +329,11 @@ The MCP server exposes the following tools, with identical semantics to the CLI 
 - `get_c2_profiles()`
 - `get_agent_build_parameters(agent_name)`
 - `create_payload(agent_name, c2_profiles, build_parameters, filename, operating_system, description?)`
+- `get_payload_by_id(payload_id)`
+- `download_payload(payload_id, local_path)`
+- `get_payload_build_status(payload_id)`
+- `get_callback_by_payload_id(payload_id)`
+- `create_payload_and_wait(agent_name, c2_profiles, build_parameters, filename, operating_system, description?, timeout?)`
 
 ## Typical Agent Workflow
 

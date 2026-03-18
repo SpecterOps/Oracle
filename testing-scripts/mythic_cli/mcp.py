@@ -196,5 +196,93 @@ async def create_payload(
     return {"success": True, "data": {"payload_id": payload_id}}
 
 
+@mcp.tool()
+async def get_payload_by_id(ctx: Context, payload_id: str) -> dict:
+    """Get detailed information about a payload by its UUID.
+
+    Args:
+        payload_id: The UUID of the payload to look up.
+    """
+    client: mythicclient.MythicClient = ctx.request_context.lifespan_context["client"]
+    payload_info = await client.get_payload_by_id(payload_id)
+    return {"success": True, "data": payload_info}
+
+
+@mcp.tool()
+async def download_payload(ctx: Context, payload_id: str, local_path: str) -> dict:
+    """Download a payload from the Mythic server.
+
+    Args:
+        payload_id: The UUID of the payload to download.
+        local_path: The local path to save the downloaded payload.
+    """
+    client: mythicclient.MythicClient = ctx.request_context.lifespan_context["client"]
+    file_data = await client.download_payload(payload_id)
+
+    with open(local_path, "wb") as f:
+        f.write(file_data)
+
+    return {"success": True, "data": {"local_path": local_path}}
+
+
+@mcp.tool()
+async def get_payload_build_status(ctx: Context, payload_id: str) -> dict:
+    """Get the build status of a payload.
+
+    Args:
+        payload_id: The UUID of the payload to check.
+    """
+    client: mythicclient.MythicClient = ctx.request_context.lifespan_context["client"]
+    build_status = await client.get_payload_build_status(payload_id)
+    return {"success": True, "data": build_status}
+
+
+@mcp.tool()
+async def get_callback_by_payload_id(ctx: Context, payload_id: str) -> dict:
+    """Get callback information for a specific payload.
+
+    Args:
+        payload_id: The UUID of the payload to find a callback for.
+    """
+    client: mythicclient.MythicClient = ctx.request_context.lifespan_context["client"]
+    callback = await client.get_callback_by_payload_id(payload_id)
+    return {"success": True, "data": callback}
+
+
+@mcp.tool()
+async def create_payload_and_wait(
+    ctx: Context,
+    agent_name: str,
+    c2_profiles: List[Dict[str, Any]],
+    build_parameters: List[Dict[str, Any]],
+    filename: str,
+    operating_system: str,
+    description: str = "Created via MythicClient",
+    timeout: int = 120,
+) -> dict:
+    """Create a new payload on the Mythic server and wait for the build to complete.
+
+    Args:
+        agent_name: The name of the agent type to build.
+        c2_profiles: List of C2 profile configurations. Each entry should have "c2_profile" (name like "http") and "c2_profile_parameters" (dict of parameter name/value pairs).
+        build_parameters: List of build parameter dicts, each with "name" and "value" keys.
+        filename: The filename for the generated payload.
+        operating_system: Target OS (windows/linux/macOS).
+        description: Optional description for the payload.
+        timeout: How long to wait for the build to complete in seconds.
+    """
+    client: mythicclient.MythicClient = ctx.request_context.lifespan_context["client"]
+    payload_info = await client.create_payload_and_wait(
+        agent_name,
+        c2_profiles,
+        build_parameters,
+        filename,
+        operating_system,
+        description,
+        timeout,
+    )
+    return {"success": True, "data": payload_info}
+
+
 if __name__ == "__main__":
     mcp.run()
