@@ -1,0 +1,4 @@
+dist/
+labctl
+labagent
+*.exe

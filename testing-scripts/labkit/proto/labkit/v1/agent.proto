@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package labkit.v1;
+
+option go_package = "labkit/v1;labkitv1";
+
+enum AgentState {
+  AGENT_STATE_UNSPECIFIED = 0;
+  AGENT_STATE_IDLE = 1;
+  AGENT_STATE_UPLOADED = 2;
+  AGENT_STATE_RUNNING = 3;
+  AGENT_STATE_COMPLETED = 4;
+  AGENT_STATE_FAILED = 5;
+  AGENT_STATE_KILLED = 6;
+}
+
+message ProcessInfo {
+  int32 pid = 1;
+  int32 exit_code = 2;
+  bytes stdout_tail = 3;
+  bytes stderr_tail = 4;
+  string error_message = 5;
+  int64 runtime_ms = 6;
+  bool timed_out = 7;
+}
+
+// Upload
+
+message UploadRequest {
+  oneof payload {
+    UploadMetadata metadata = 1;
+    bytes chunk = 2;
+  }
+}
+
+message UploadMetadata {
+  string filename = 1;
+  int64 expected_size = 2;
+}
+
+message UploadResponse {
+  string sha256 = 1;
+  int64 bytes_received = 2;
+}
+
+// Execute
+
+message ExecuteRequest {
+  repeated string args = 1;
+  map<string, string> env = 2;
+  int32 timeout_seconds = 3;
+}
+
+message ExecuteResponse {
+  int32 pid = 1;
+}
+
+// Kill
+
+message KillRequest {}
+
+message KillResponse {
+  bool was_running = 1;
+}
+
+// Status
+
+message StatusRequest {}
+
+message StatusResponse {
+  AgentState state = 1;
+  string binary_path = 2;
+  ProcessInfo process_info = 3;
+  string stdout_log_path = 4;
+  string stderr_log_path = 5;
+}
+
+// Reset
+
+message ResetRequest {}
+
+message ResetResponse {
+  AgentState previous_state = 1;
+}
+
+service AgentService {
+  rpc Upload(stream UploadRequest) returns (UploadResponse);
+  rpc Execute(ExecuteRequest) returns (ExecuteResponse);
+  rpc Kill(KillRequest) returns (KillResponse);
+  rpc Status(StatusRequest) returns (StatusResponse);
+  rpc Reset(ResetRequest) returns (ResetResponse);
+}
