@@ -24,7 +24,7 @@ This project provides a framework for LLM agents to build Mythic agents. This fr
 2. Setup this repository for Mythic agent development. This MUST include:
     - A config.json file
     - A agent_capabilities.json file
-3. Use the Mythic skill provided as a source of reference for how to implement the agent's Mythic profile and API interactions.
+3. Always use the Mythic skill provided as a source of reference for how to implement the agent's Mythic profile and API interactions.
 4. A plan for developing the agent should be established before writing code. This plan should include:
     - A clear definition of the agent's capabilities and features. If any ambiguities exist, they should be clarified before development begins.
     - A breakdown of the development tasks required to implement those features.
@@ -38,11 +38,11 @@ This project provides a framework for LLM agents to build Mythic agents. This fr
 
 ## Deployment Guidelines: Best practices for deploying your agent during Tier 2 and Tier 3 testing
 
-1. Deployment of the agent to the Mythic server MUST follow recommended best practice as outlined in the mythic-implant-development skill. Access to a Mythic Server is provided with credentials found in the testing-scripts/testing-config.json file.
+1. Deployment of the agent to the Mythic server MUST follow recommended best practice as outlined in the mythic-implant-development skill. Access to tooling used to deploy test agents to the Mythic Server are provided with credentials found in the testing-scripts/testing-config.json file.
 2. During Tier 2 and Tier 3, the labkit tool should be used to launch debug builds of the agent in target OS environments. This allows for easy access to agent logs and debugging information, which can be invaluable for troubleshooting issues during testing.
-2. SSH access to the Mythic server is only to be used for deployment of the agent during Tier 2 and Tier 3 testing. All interactions with the Mythic server for testing purposes MUST be done through the Mythic API, using the CLI tool provided in testing-scripts/mythic_cli/cli.py. This ensures that all interactions are consistent and can be easily automated as part of the testing pipeline.
+3. All interactions with the Mythic server for testing purposes MUST be done through the Mythic tooling provided in testing-scripts. This ensures that all interactions are consistent and can be easily automated as part of the testing pipeline.
 
-## Tiered Testing Pipeline
+## MANDATORY Tiered Testing Pipeline
 
 This project enforces a tiered testing pipeline. This is designed to speed up development, by allowing quick testing of individual components, before moving on to more complex integration testing. The tiers are:
 
@@ -65,7 +65,7 @@ This project enforces a tiered testing pipeline. This is designed to speed up de
 ### Tier 2 — Remote Validation Against Mythic (must complete in <5 minutes)
 
 **What you MUST do when running Tier 2 validation**
-- Upload a debug build of the agent to the Mythic server
+- Upload a DEBUG build of the agent to the Mythic server
 - Ensure that the debug build contains verbose logging and additional logging to help with troubleshooting any issues that arise during testing. This will make it easier to identify and fix any problems that are encountered.
 - Deploy the compiled agent to a single target OS using labkit
 - Verifies: checkin succeeds, key exchange completes, basic tasking round-trip works (e.g. "whoami" task returns expected output).
@@ -77,25 +77,37 @@ This project enforces a tiered testing pipeline. This is designed to speed up de
 ### Tier 3 — Full End-to-End with Mythic (run only when Tiers 1+2 pass)
 
 **What it does:**
-- Upload a release build of the agent to the Mythic server
+- Upload a RELEASE build of the agent to the Mythic server
 - Installs the agent's Mythic profile
 - Generates a payload via the Mythic API
 - Deploys to target OS using labkit
 - Verifies callback appears in Mythic, all tasks execute, output is returned
 
-**Pass criteria:** Callback visible in Mythic, all smoke-test tasks return
-expected output.
+**Pass criteria:** Callback visible in Mythic, ALL tasks execute and return expected output.
 
-**On failure:** Examine Mythic container logs, agent logs, and network captures.
-Fix and re-run from Tier 1.
+**On failure:** Examine Mythic container logs, agent logs, and network captures. Fix and re-run from Tier 1.
+
+## Testing Guidelines: Best practices for testing your agent effectively
+
+During development, testing is critical to ensure that your agent is functioning correctly and to catch any issues early. The following guidelines should be followed to ensure effective testing:
+
+- Time plays an important factor in testing as you will often be building agents which poll for tasks, and may delay execution or complete execution of tasks out of order. Common mistakes during testing include:
+    - Queuing several tasks in a row, and only checking the output of the first or last command. This can lead to events in which one tasks executes and subsequent fails.
+    - Not giving the agent enough time to check in and receive tasks before checking for output. This can lead to false negatives where it appears that a task failed, when in reality it just hadn't executed yet.
+- To avoid these issues, it is important to:
+    - Queue one task at a time, and check the output of each task before queuing the next one.
+    - Queue multiple tasks in a row, but check the output of all tasks before concluding that any of them failed or succeeded.
+- Although dealing with time, you should make every attempt to reduce the amount of time it takes to get feedback on your tests. This is critical for maintaining development speed and momentum. The tiered testing pipeline is designed to help with this by allowing you to run quick tests locally before moving on to more complex integration tests.
+- Shell sleep statements may be required, but you should make every attempt to minimize their use and the amount of time they cause your tests to wait. If you find that you need to use sleep statements, try to keep them as short as possible while still allowing enough time for the agent to check in and receive tasks.
+- During final testing, specifically between tier 2 and 3, you should ensure that full coverage of the agents functionality is tested. It is never acceptable to complete testing without ensuring thorough testing has been completed.
 
 ## Workflow Rules
 
-1. When I describe what the agent should do, clarify requirements BEFORE writing
+1. When the user describes what the agent should do, clarify requirements BEFORE writing
    code. Ask about: target OS, language, transport type, required task types, evasion needs, 
    and any other relevant details. Do not write code until requirements are clear.
 
-2. Write code incrementally. After each meaningful change to the agent, run the test pipeline.
+2. Write code incrementally. After each meaningful change to the agent, re-run the test pipeline.
 
 3. If you are unsure whether a change could affect protocol behavior, run from
    Tier 1. If you only changed a comment or docs, you may skip testing.
