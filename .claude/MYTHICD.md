@@ -91,8 +91,8 @@ mythicd-cli status
 
 # Show container logs
 mythicd-cli logs <agent-name>
-mythicd-cli logs <agent-name> --tail 50
-mythicd-cli logs <agent-name> --follow
+mythicd-cli logs <agent-name> --tail 50       # or -n 50
+mythicd-cli logs <agent-name> --follow        # or -f
 ```
 
 ## Common Workflows

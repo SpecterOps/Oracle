@@ -105,8 +105,11 @@ Fix and re-run from Tier 1.
 
 5. NEVER consider your task as complete unless Tier 3 has passed. All tiers must be completed successfully before you summarize your work as done.
 
+6. Once the plan is created and you have been given permission to proceed, you must NEVER prompt the user until all tiers have been completed and passed. The only exception to this is if you encounter an issue that you cannot resolve on your own. Examples would be connectivity issues to the Mythic server or connectivity issues to the test servers.
+
 # Additional Instructions
 
- - Using the mock C2 server:@./MOCK_SERVER.md
- - Using the labkit toolkit:@./LABKIT.md
- - Using the mythicd toolkit:@./MYTHICD.md
+ - Using the mock C2 server: @./MOCK_SERVER.md
+ - Using the labkit toolkit: @./LABKIT.md
+ - Using the mythicd toolkit: @./MYTHICD.md
+ - Using the mythic-cli tool:@./MYTHIC_CLI.md

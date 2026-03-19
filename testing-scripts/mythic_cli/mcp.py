@@ -191,7 +191,6 @@ async def create_payload(
         filename,
         operating_system,
         description,
-        False,
     )
     return {"success": True, "data": {"payload_id": payload_id}}
 

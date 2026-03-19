@@ -3,6 +3,8 @@ import asyncio
 from mythic import mythic, mythic_classes
 from typing import Optional, List, Dict, Any
 
+from base64 import b64encode, b64decode
+
 class MythicClient:
     host: str
     port: int
@@ -249,6 +251,17 @@ class MythicClient:
             mythic=self.mythic_instance,
             task_display_id=task_display_id
         )
+
+        if not task_output:
+            raise Exception(f"No output found for task with display ID {task_display_id}")
+
+        if len(task_output) < 1:
+            raise Exception(f"No output entries found for task with display ID {task_display_id}")
+            raise Exception(f"Output field missing in task output for task with display ID {task_display_id}")
+
+        response_text_encoded = task_output[0]['response_text']
+        response_text = b64decode(response_text_encoded).decode('utf-8')
+        task_output[0]['response_text'] = response_text
         
         return task_output
     
@@ -342,11 +355,15 @@ class MythicClient:
             operating_system=operating_system,
             description=description
         )
+
+        start_time = asyncio.get_event_loop().time()
         
         # Wait for the payload build to complete
         build = await self.get_payload_build_status(payload_id)
         build_status = build['payload'][0]['build_phase']
         while build_status != 'success' and build_status != 'error':
+            if asyncio.get_event_loop().time() - start_time > timeout:
+                raise TimeoutError(f"Payload build did not complete within {timeout} seconds.")
             await asyncio.sleep(1)
             build = await self.get_payload_build_status(payload_id)
             build_status = build['payload'][0]['build_phase']

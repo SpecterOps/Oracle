@@ -215,13 +215,12 @@ async def main():
             return print("Missing Parameters: {}".format(CreatePayloadParameters.__annotations__))
         
         params = utils.dataclass_from_json(CreatePayloadParameters, args.parameters)
-        payload_id = await cli.create_payload(params.agent_name, 
-                                              params.c2_profiles, 
-                                              params.build_parameters, 
-                                              params.filename, 
-                                              params.operating_system, 
-                                              params.description, 
-                                              False)
+        payload_id = await cli.create_payload(params.agent_name,
+                                              params.c2_profiles,
+                                              params.build_parameters,
+                                              params.filename,
+                                              params.operating_system,
+                                              params.description)
         result = CommandResult(success=True, data={"payload_id": payload_id})
         print(result.to_json())
         

@@ -31,8 +31,6 @@ func TarDirectory(dir string) (*bytes.Buffer, error) {
 	gz := gzip.NewWriter(&buf)
 	tw := tar.NewWriter(gz)
 
-	baseDir := filepath.Base(dir)
-
 	err := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
@@ -54,7 +52,7 @@ func TarDirectory(dir string) (*bytes.Buffer, error) {
 		if err != nil {
 			return err
 		}
-		header.Name = filepath.Join(baseDir, rel)
+		header.Name = rel
 		// Normalize to forward slashes
 		header.Name = strings.ReplaceAll(header.Name, string(os.PathSeparator), "/")
 
