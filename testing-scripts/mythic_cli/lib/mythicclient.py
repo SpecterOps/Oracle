@@ -344,9 +344,11 @@ class MythicClient:
         )
         
         # Wait for the payload build to complete
-        build_status = await self.get_payload_build_status(payload_id)
+        build = await self.get_payload_build_status(payload_id)
+        build_status = build['payload'][0]['build_phase']
         while build_status != 'success' and build_status != 'error':
             await asyncio.sleep(1)
-            build_status = await self.get_payload_build_status(payload_id)
+            build = await self.get_payload_build_status(payload_id)
+            build_status = build['payload'][0]['build_phase']
         
-        return build_status
+        return build
