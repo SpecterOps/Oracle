@@ -1,0 +1,105 @@
+syntax = "proto3";
+
+package mythicd.v1;
+
+option go_package = "mythicd/gen/mythicd/v1;mythicdv1";
+
+service MythicDaemon {
+  rpc Ping(PingRequest) returns (PingResponse);
+  rpc Upload(stream UploadChunk) returns (UploadResponse);
+  rpc Exec(ExecRequest) returns (stream ExecOutput);
+  rpc Logs(LogsRequest) returns (stream ExecOutput);
+  rpc Status(StatusRequest) returns (StatusResponse);
+  rpc Deploy(stream DeployRequest) returns (stream DeployResponse);
+}
+
+// Ping
+
+message PingRequest {}
+
+message PingResponse {
+  string version = 1;
+  string mythic_cli_path = 2;
+  string mythic_dir = 3;
+}
+
+// Upload
+
+message UploadChunk {
+  string agent_name = 1;
+  bytes data = 2;
+}
+
+message UploadResponse {
+  string extract_path = 1;
+  int64 bytes_received = 2;
+}
+
+// Exec
+
+enum Operation {
+  OPERATION_UNSPECIFIED = 0;
+  OPERATION_INSTALL = 1;
+  OPERATION_BUILD = 2;
+  OPERATION_START = 3;
+  OPERATION_STOP = 4;
+  OPERATION_RESTART = 5;
+}
+
+message ExecRequest {
+  Operation operation = 1;
+  string agent_name = 2;
+}
+
+message ExecOutput {
+  string line = 1;
+  bool is_stderr = 2;
+  bool done = 3;
+  int32 exit_code = 4;
+}
+
+// Logs
+
+message LogsRequest {
+  string agent_name = 1;
+  int32 tail = 2;
+  bool follow = 3;
+}
+
+// Status
+
+message StatusRequest {}
+
+message ContainerInfo {
+  string name = 1;
+  string status = 2;
+  string image = 3;
+  string ports = 4;
+}
+
+message StatusResponse {
+  repeated ContainerInfo containers = 1;
+}
+
+// Deploy
+
+message DeployRequest {
+  oneof payload {
+    DeployConfig config = 1;
+    bytes chunk = 2;
+    bool upload_done = 3;
+  }
+}
+
+message DeployConfig {
+  string agent_name = 1;
+}
+
+message DeployResponse {
+  string phase = 1;
+  string line = 2;
+  bool is_stderr = 3;
+  bool phase_done = 4;
+  int32 exit_code = 5;
+  bool deploy_done = 6;
+}

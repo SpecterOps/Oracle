@@ -109,3 +109,4 @@ Fix and re-run from Tier 1.
 
  - Using the mock C2 server:@./MOCK_SERVER.md
  - Using the labkit toolkit:@./LABKIT.md
+ - Using the mythicd toolkit:@./MYTHICD.md

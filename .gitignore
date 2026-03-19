@@ -1,0 +1,15 @@
+# Ignore everything
+*
+
+**/dist/*
+
+# Allow .gitignore itself
+!.gitignore
+
+# Allow .claude directory
+!.claude/
+!.claude/**
+
+# Allow testing-scripts directory
+!testing-scripts/
+!testing-scripts/**
