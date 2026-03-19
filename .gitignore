@@ -13,3 +13,7 @@
 # Allow testing-scripts directory
 !testing-scripts/
 !testing-scripts/**
+
+# Allow labkit directory
+!testing-scripts/labkit/
+!testing-scripts/labkit/**

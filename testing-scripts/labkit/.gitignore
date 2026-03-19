@@ -1,4 +1,2 @@
-dist/
-labctl
-labagent
+dist/**
 *.exe
