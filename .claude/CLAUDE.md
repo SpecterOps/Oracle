@@ -52,10 +52,10 @@ For deployment, several tools are made available to ensure that the focus is on 
 - mythic-cli - A tool used to interact with the Mythic server API. This tool provides a CLI interface for performing various actions against the Mythic server, such as generating new payloads, logs from payload builds, executing tasking against an agent, and viewing tasking results.
 - mock_mythic_server - A mock implementation of the Mythic C2 server that can be used for protocol-level testing during Tier 1. This allows you to test your agent's interactions with the Mythic server without needing to deploy to a full Mythic environment and is designed to increase development speed during the early stages of development.
 
-### Deployment Guidelines: Best practices for deploying your agent during Tier 2 and Tier 3 testing
+### Deployment Guidelines: Best practices for deploying your agent during Tier 2 testing
 
 1. Construction of the agent code and assets MUST follow recommended best practice as outlined in the mythic-implant-development skill. Access to tooling used to deploy test agents to the Mythic Server is provided along with credentials found in the testing-scripts/testing-config.json file.
-2. During Tier 2 and Tier 3 testing, the labkit tool should be used to launch debug builds of the agent in target OS environments. This allows for easy access to agent logs and debugging information, which can be invaluable for troubleshooting issues during testing.
+2. During Tier 2 testing, the labkit tool should be used to launch debug builds of the agent in target OS environments. This allows for easy access to agent logs and debugging information, which can be invaluable for troubleshooting issues during testing.
 3. All interactions with the Mythic server for testing purposes MUST be done through the Mythic tooling provided in testing-scripts. This ensures that all interactions are consistent and can be easily automated as part of the testing pipeline.
 
 ## TESTING
@@ -96,30 +96,34 @@ This project enforces a tiered testing pipeline. This is designed to speed up de
 
 **What you MUST NEVER do when running Tier 2 validation**
 
-- You must never skip testing of any command type that the agent is designed to support during this phase. It is critical to ensure that all functionality of the agent is thoroughly tested before moving on to Tier 3, which involves testing in a full Mythic environment.
+- You must never skip testing of any command type that the agent is designed to support during this phase. It is critical to ensure that all functionality of the agent is thoroughly tested before moving on to Tier 3.
 - You must never attempt to run Tier 3 testing if any issues are found during Tier 2. If any task types fail during Tier 2 testing, you should fix the issues and re-run Tier 2 until all task types are functioning correctly before moving on to Tier 3.
-- You must never ignore issues found during Tier 2 testing and attempt to move on to Tier 3. It is critical to address all issues found during Tier 2 testing before moving on to the final RELEASE build and full end-to-end testing in Tier 3.
+- You must never ignore issues found during Tier 2 testing and attempt to move on to Tier 3. It is critical to address all issues found during Tier 2 testing before moving on to the final RELEASE build and full quality assurance testing in Tier 3.
 
 **Pass criteria:** Agent checks in to Mythic server, receives initial checkin, completes key exchange, and successfully executes tasks for all supported task types.
 
 **On failure:** Check debug logs, C2 logs, agent debug output, and labkit status information. Fix and re-run from Tier 1.
 
-#### Tier 3 — Full End-to-End with Mythic (run only when Tiers 1+2 pass)
+#### Tier 3 — QA Validation of Release Candidate (run only when Tiers 1+2 pass)
 
 **What you MUST do when running Tier 3 validation**
-- Upload a RELEASE build of the agent to the Mythic server. This build should be optimized for performance and should not contain any additional logging or debugging information that is not necessary for the agent's functionality. The purpose of Tier 3 is to validate that the final build of the agent functions correctly in a full Mythic environment.
-- Deploy the compiled agent to all target OS/arch combinations exposed via labkit and verify that the agent executes and is stable in all target environments.
-- Generate an agent from the Mythic server and verify that the generated payload can execute and check in successfully.
-- Verifies callback appears in Mythic, and all commands that the agent is designed to support can be executed successfully with expected output. This includes testing of any file upload/download functionality, command execution, or other capabilities that the agent is designed to provide. The ONLY exception to this is if a specific command type cannot be tested due to limitations of the testing environment, specifically functionality such as SOCKS or port forwarding.
+- Upload a RELEASE build of the agent to the Mythic server and configure the agent to be ready for use by the Quality Assurance agent. This build should be optimized for performance and stability, and should not contain any additional logging or debugging information that is not necessary for the agent's functionality. The purpose of Tier 3 is to validate that the final build of the agent functions correctly in a full Mythic environment.
+- Invoke the Quality Assurance agent to perform testing of the release build of the agent. This agent will be responsible for thoroughly testing the agent's design, functionality, features, capabilities, and commands to ensure that it is ready for release.
+- When invoking the Quality Assurance agent, you must provide the following information:
+    - A summary of the agent's initial design and functionality requested by the user
+    - A list of features and capabilities implemented in the agent
+    - A list of all supported commands provided by the agent, any details about arguments, and how those commands are designed to function.
+    - Information on the pre-deployed instance of the agent on a Mythic server which the Quality Assurance agent will have access to for testing purposes.
+- The Quality Assurance agent will then be responsible for thoroughly testing the agent's design, functionality, features, capabilities, and commands to ensure that it is ready for release. In response, you will receive a PASS or FAIL result, along with a detailed explanation of the results of the testing.
+- If you receive a PASS result, the designed agent has passed quality assurance and is considered ready for release. You may then consider Tier 3 testing complete and move on to finalizing your work.
+- If you receive a FAIL result, the designed agent has failed quality assurance and MUST NOT be considered ready for release. You will receive a detailed explanation of why the agent failed quality assurance, including any specific issues or bugs that were identified and any recommendations for improvement. You MUST use this feedback to make necessary changes to the agent and re-run from Tier 1 until all issues are resolved and the agent passes quality assurance successfully.
 
 ** What you MUST NEVER do when running Tier 3 validation**
-- You must never skip testing of any command type that the agent is designed to support during this phase. It is critical to ensure that all functionality of the agent is thoroughly tested in a full Mythic environment as this will be the final build of the agent before release.
-- You must never ignore any issues found during Tier 3 testing. If any task types fail during Tier 3 testing, you should fix the issues and re-run from Tier 1 until all issues are resolved and all task types are functioning correctly in the full Mythic environment.
-- You must never consider the agent development process complete until all Tier 3 testing has passed successfully
+- You must never ignore any issues found during Tier 3 testing. If you receive a FAIL result during Tier 3 testing, you should fix the issues and re-run from Tier 1 until all issues are resolved and the agent passes quality assurance successfully. It is critical to ensure that all issues are addressed and resolved before considering the agent ready for release.
 
-**Pass criteria:** Agent checks in to Mythic server, receives initial checkin, completes key exchange, and successfully executes tasks for all supported task types.
+**Pass criteria:** You must receive a PASS result from the Quality Assurance agent.
 
-**On failure:** Examine Mythic container logs, agent logs, and labkit status information. Fix and re-run from Tier 1.
+**On failure:** Review the detailed explanation provided by the Quality Assurance agent, fix the identified issues, and re-run from Tier 1.
 
 ### TESTING BEST PRACTICES: Guidelines for testing your agent effectively
 
@@ -144,7 +148,7 @@ The following guidelines should be followed to ensure effective testing:
 3. You must NEVER begin development until all requirements are clear.
 4. Once development has begun, you must write code incrementally. After each meaningful change to the agent, re-run the test pipeline.
 5. If you are unsure whether a change could affect agent behavior, re-run from Tier 1. If you only changed a comment or docs, you may skip testing.
-6. After Tier 3 passes, summarize what was built and confirm all testing completed.
+6. After Tier 3 passes, clean up your environment and structure your project for release, then summarize what was built and confirm all testing completed.
 7. You MUST NEVER consider your task as complete unless Tier 3 has passed with robust test cases. All tiers must be completed successfully before you summarize your work as done.
 8. Your testing must be thorough and cover all functionality of the agent. You should not consider testing complete until you have verified that all commands and features of the agent are functioning correctly in a full Mythic environment.
 
