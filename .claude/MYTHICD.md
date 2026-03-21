@@ -106,6 +106,47 @@ mythicd-cli status -s mythic-server:50051                            # confirm c
 mythicd-cli logs spaceinvaderz --tail 20 -s mythic-server:50051      # check for startup errors
 ```
 
+**IMPORTANT:** The source directory passed to `deploy` (or `upload`) must follow the exact layout that `mythic-cli install` expects. This is NOT the same as your development repo layout — it is a self-contained deployment directory. The required structure is:
+
+```
+deploy-dir/
+├── config.json                         # must exist at root
+├── Payload_Type/
+│   └── <agent-name>/                   # folder name must match --agent
+│       ├── Dockerfile
+│       ├── main.py (or main.go + Makefile)
+│       └── <agent-name>/               # agent package
+│           └── ...
+└── C2_Profiles/                        # optional — only if shipping a custom C2 profile
+    └── ...
+```
+
+The `config.json` at the root must reference the agent with `"folder": "Payload_Type"`:
+
+```json
+{
+  "remote_repositories": [],
+  "installed_services": [
+    {
+      "name": "<agent-name>",
+      "type": "payload",
+      "folder": "Payload_Type"
+    }
+  ],
+  "global_docker_compose": ""
+}
+```
+
+**Common errors from incorrect layout:**
+
+| Error message | Cause | Fix |
+|---|---|---|
+| `Failed to find config.json` | No `config.json` at the root of the uploaded directory | Add `config.json` to the root of your deploy directory |
+| `Failed to list Payload_Type folder` | The `Payload_Type/` subdirectory is missing or doesn't contain the agent folder | Ensure `Payload_Type/<agent-name>/` exists with Dockerfile and source |
+| `Failed to list contents of C2_Profiles folder from clone` | No `C2_Profiles/` directory | **This is a warning, not a fatal error** — the container will still start. Safe to ignore if you are not shipping a custom C2 profile. |
+
+**Tip:** If your development repo has a different layout (e.g., `Payload_Type/` is at the repo root), create a separate deployment directory with the correct structure and copy files into it before deploying. Do not assume that deploying the repo root will work.
+
 ### Iterating on agent code
 
 After making changes locally, re-deploy:
