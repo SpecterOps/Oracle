@@ -17,3 +17,5 @@
 # Allow labkit directory
 !testing-scripts/labkit/
 !testing-scripts/labkit/**
+
+!README.md
