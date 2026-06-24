@@ -33,6 +33,7 @@ python cli.py --host <HOST> --port <PORT> --username <USER> --password <PASS> --
 | `--password`   | Yes      | Mythic password                    |
 | `--command`    | Yes      | Command to execute (see below)     |
 | `--parameters` | No       | JSON string of command parameters  |
+| `--help`       | No       | Show help message with command information and parameters expected |
 
 ### Output Format
 
@@ -53,7 +54,7 @@ All commands return a JSON object:
 Display all available commands and their parameter formats. No parameters required.
 
 ```bash
-python cli.py --host 10.0.0.1 --port 7443 --username admin --password password --command help
+python cli.py --host 10.0.0.1 --port 7443 --username admin --password password --help
 ```
 
 ---

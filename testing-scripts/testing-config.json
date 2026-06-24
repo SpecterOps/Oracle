@@ -1,0 +1,9 @@
+{
+  "MYTHIC_SERVER": "1.2.3.4",
+  "MYTHIC_PORT": "7443",
+  "MYTHIC_USERNAME": "mythic_admin",
+  "MYTHIC_PASSWORD": "mythic-pass-here",
+
+  "LABKIT_WINDOWS_SERVER": "4.3.2.1",
+  "LABKIT_WINDOWS_PORT": "9090"
+}
